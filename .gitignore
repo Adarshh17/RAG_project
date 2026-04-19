@@ -1,0 +1,27 @@
+# Environment
+.env
+.env.local
+*.pyc
+__pycache__/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+venv/
+.venv/
+env/
+dist/
+build/
+*.egg-info/
+
+# Cache
+.cache/
+.streamlit/
+
+# OS
+.DS_Store
+Thumbs.db
