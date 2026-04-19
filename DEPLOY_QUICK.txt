@@ -1,0 +1,114 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║              🚀 DEPLOY TO STREAMLIT CLOUD - QUICK START                        ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+📋 PRE-REQUISITES
+─────────────────────────────────────────────────────────────────────────────
+✅ GitHub account (free at https://github.com)
+✅ Groq API key (you already have this)
+✅ Your RAG Chatbot code (ready to deploy)
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  STEP 1: CREATE GITHUB REPO                              (2 minutes)          ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+Go to: https://github.com/new
+
+Fill in:
+  • Repository name: rag-chatbot
+  • Description: RAG Chatbot with Streamlit + FAISS + Groq
+  • Public (required for free Streamlit Cloud)
+  • Do NOT initialize with README
+
+Click: Create repository
+
+Copy your repo URL: https://github.com/YOUR_USERNAME/rag-chatbot.git
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  STEP 2: PUSH YOUR CODE                                  (2 minutes)          ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+Open PowerShell and run:
+
+    cd d:\Users\Admin\Desktop\new_P\rag-chatbot
+    
+    git remote add origin https://github.com/YOUR_USERNAME/rag-chatbot.git
+    
+    git branch -M main
+    
+    git push -u origin main
+
+Replace YOUR_USERNAME with your actual GitHub username!
+
+✅ Your code is now on GitHub
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  STEP 3: DEPLOY ON STREAMLIT CLOUD                       (3 minutes)          ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+1. Go to: https://streamlit.io/cloud
+
+2. Sign in with GitHub (easiest option)
+
+3. Click: "New app"
+
+4. Select:
+   • Repository: YOUR_USERNAME/rag-chatbot
+   • Branch: main
+   • Main file: app.py
+
+5. Click: "Deploy"
+
+⏳ Wait for the app to deploy (usually 1-2 minutes)
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  STEP 4: ADD YOUR API KEY                                (1 minute)           ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+1. While app is deploying, click ⚙️ Settings (top right)
+
+2. Click: "Secrets"
+
+3. Add your Groq API key:
+
+    GROQ_API_KEY = "gsk_your_key_here"
+
+4. Click: "Save"
+
+✅ App will restart automatically
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  STEP 5: TEST YOUR APP                                   (1 minute)           ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+1. Wait for app to show "Running"
+
+2. Click on your app URL or navigate to:
+   https://YOUR_USERNAME-rag-chatbot.streamlit.app
+
+3. Test:
+   • Upload a PDF
+   • Ask a question
+   • See the answer with citations
+
+🎉 SUCCESS! Your app is live!
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  🔄 UPDATE YOUR APP (FUTURE)                                                  ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+Make changes locally, then push to auto-deploy:
+
+    git add .
+    git commit -m "Update description"
+    git push
+
+Streamlit Cloud automatically redeploys! ✨
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  📊 TOTAL TIME: ~10 minutes                                                    ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+QUESTIONS? See: STREAMLIT_CLOUD_SETUP.md
+
+🚀 Ready? Start with Step 1!
