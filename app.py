@@ -12,7 +12,7 @@ st.set_page_config(
     page_title="RAG Chatbot",
     page_icon="🧠",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
     menu_items={"About": "RAG Chatbot with Groq + FAISS"}
 )
 
@@ -71,13 +71,13 @@ with st.sidebar:
     
     st.divider()
     
-    # Multiple file upload
+    # Multiple file upload with better mobile support
     st.subheader("📄 Upload Documents")
     uploaded_files = st.file_uploader(
         "Select one or more PDFs",
         type="pdf",
         accept_multiple_files=True,
-        help="Upload PDFs to index and chat with"
+        help="Upload PDFs to index and chat with. Works on mobile too!"
     )
     
     st.divider()
@@ -125,9 +125,13 @@ if not api_key:
     st.error("❌ Groq API key required. Set GROQ_API_KEY environment variable or paste it in the sidebar.")
     st.stop()
 
-if not uploaded_files:
-    st.info("👈 Upload one or more PDFs to start chatting.")
-    st.stop()
+# Initialize session state for RAG
+if "all_chunks" not in st.session_state:
+    st.session_state.all_chunks = []
+if "index_all" not in st.session_state:
+    st.session_state.index_all = None
+if "all_texts" not in st.session_state:
+    st.session_state.all_texts = []
 
 # ── Index PDFs (cached per file) ────────────────────────────
 @st.cache_resource(show_spinner="Indexing your PDFs…")
@@ -145,21 +149,37 @@ def load_rag_multi(file_list):
     
     # Extract plain text chunks for embedding
     plain_chunks = [c["text"] for c in all_chunks]
-    index, _ = build_index(plain_chunks)
+    if plain_chunks:
+        index, _ = build_index(plain_chunks)
+    else:
+        index = None
     
     return all_chunks, index, all_texts
 
-all_chunks, index, all_texts = load_rag_multi(uploaded_files)
+# Process uploaded files if any
+if uploaded_files:
+    all_chunks, index, all_texts = load_rag_multi(uploaded_files)
+    st.session_state.all_chunks = all_chunks
+    st.session_state.index_all = index
+    st.session_state.all_texts = all_texts
+    
+    # Display indexed files
+    with st.expander("📊 Indexed Documents", expanded=True):
+        cols = st.columns(len(uploaded_files))
+        for idx, file in enumerate(uploaded_files):
+            with cols[idx]:
+                st.metric(file.name, f"{sum(1 for c in all_chunks if c['file'] == file.name)} chunks")
+    st.divider()
+else:
+    if st.session_state.all_chunks:
+        st.info("📄 Using previously uploaded documents. Upload new PDFs to update.")
+        with st.expander("📊 Current Documents"):
+            for file_name, _ in st.session_state.all_texts:
+                st.write(f"✓ {file_name}")
+    else:
+        st.info("📄 No PDFs uploaded yet. Upload PDFs to ground answers in your documents, or chat freely without documents.")
+
 client = Groq(api_key=api_key)
-
-# Display indexed files
-with st.expander("📊 Indexed Documents", expanded=True):
-    cols = st.columns(len(uploaded_files))
-    for idx, file in enumerate(uploaded_files):
-        with cols[idx]:
-            st.metric(file.name, f"{sum(1 for c in all_chunks if c['file'] == file.name)} chunks")
-
-st.divider()
 
 # ── Session state ──────────────────────────────────────────
 if "messages" not in st.session_state:
@@ -179,27 +199,34 @@ if query := st.chat_input("Ask anything about your documents…"):
     with st.chat_message("user"):
         st.markdown(query)
 
-    # Retrieve relevant chunks from all indexed content
-    plain_chunks = [c["text"] for c in all_chunks]
-    context_chunks = retrieve(query, index, plain_chunks)
-    
-    # Add file source attribution
-    context_with_sources = []
-    for chunk in context_chunks:
-        for doc_chunk in all_chunks:
-            if doc_chunk["text"] == chunk:
-                context_with_sources.append(f"**From: {doc_chunk['file']}**\n{chunk}")
-                break
-    
-    context = "\n\n---\n\n".join(context_with_sources)
+    # Build context from documents if available
+    context = ""
+    if st.session_state.index_all and st.session_state.all_chunks:
+        # Retrieve relevant chunks from indexed content
+        plain_chunks = [c["text"] for c in st.session_state.all_chunks]
+        context_chunks = retrieve(query, st.session_state.index_all, plain_chunks)
+        
+        # Add file source attribution
+        context_with_sources = []
+        for chunk in context_chunks:
+            for doc_chunk in st.session_state.all_chunks:
+                if doc_chunk["text"] == chunk:
+                    context_with_sources.append(f"**From: {doc_chunk['file']}**\n{chunk}")
+                    break
+        
+        context = "\n\n---\n\n".join(context_with_sources)
 
-    # Build messages for Groq (system + full history + context injection)
-    system_prompt = f"""You are a helpful assistant that answers questions based on uploaded documents.
+    # Build system prompt based on whether we have documents
+    if context:
+        system_prompt = f"""You are a helpful assistant that answers questions based on uploaded documents.
 Use ONLY the context below to answer. If the answer isn't in the context, say so honestly.
 Do not make things up. Always cite which document the information came from.
 
 Document context:
 {context}"""
+    else:
+        system_prompt = """You are a helpful AI assistant. Answer questions helpfully and accurately.
+No documents have been uploaded, so provide your best knowledge."""
 
     groq_messages = [{"role": "system", "content": system_prompt}]
 
